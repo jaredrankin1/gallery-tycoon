@@ -266,6 +266,20 @@ h3.section::after { content: ''; flex: 1; height: var(--rule); background: var(-
 .face { background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 1.4cqw; color: var(--muted); padding: 0; }
 .face.on { color: var(--ink); font-weight: 700; }
 .face.on .avatar { box-shadow: 0 0 0 0.5cqw var(--ink), 0 0 0 1.4cqw var(--yellow); }
+.face { flex: none; width: 17cqw; }
+.face small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.face:disabled { opacity: 0.45; }
+/* artist picks: a work of theirs, initials pinned to the corner */
+.pick-art { --h: 30; position: relative; display: block; width: 15cqw; height: 15cqw; background: #fff; border: 0.5cqw solid var(--ink); padding: 0.8cqw; }
+.pick-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pick-art img.obj { object-fit: contain; background: radial-gradient(ellipse at 50% 35%, #ffffff, #e2ddd2); }
+.pick-blank { display: block; width: 100%; height: 100%; background: linear-gradient(135deg, hsl(var(--h) 45% 55%) 0 50%, var(--paper-2) 50%); }
+.pick-initials { position: absolute; right: -1.6cqw; bottom: -1.6cqw; min-width: 6.4cqw; height: 6.4cqw; padding: 0 0.8cqw; display: grid; place-items: center; border-radius: 50%; background: hsl(var(--h) 45% 40%); color: #fff; font-size: 0.62em; font-weight: 800; letter-spacing: 0.02em; box-shadow: 0 0 0 0.45cqw var(--ink); }
+.pick-art.warm .pick-initials { background: var(--blue); }
+.pick-art.cold .pick-initials { background: var(--red); }
+.pick-art.sm { width: 8cqw; height: 8cqw; padding: 0.4cqw; border-width: 0.35cqw; margin: 0 1.2cqw 1.2cqw 0; }
+.pick-art.sm .pick-initials { min-width: 4.6cqw; height: 4.6cqw; right: -1.6cqw; bottom: -1.6cqw; padding: 0 0.5cqw; font-size: 0.5em; box-shadow: 0 0 0 0.35cqw var(--ink); }
+.face.on .pick-art { box-shadow: 0 0 0 1cqw var(--yellow), 0 0 0 1.5cqw var(--ink); }
 .hosp { display: grid; gap: 3cqw; margin-top: 4cqw; }
 .tier-head { display: flex; align-items: center; gap: 2cqw; margin-bottom: 1.6cqw; font-weight: 700; }
 .tier-head .icon { color: var(--red); }

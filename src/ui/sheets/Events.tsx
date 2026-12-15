@@ -15,7 +15,7 @@ import {
   ASSISTANT,
   buildReserve,
 } from '../../game';
-import { Avatar, money, Sheet } from '../bits';
+import { ArtistPick, Avatar, money, Sheet } from '../bits';
 import { ExhibitionPanel } from './Exhibition';
 import { useGame, type EventDraft } from '../context';
 import { Icon } from '../icons';
@@ -205,7 +205,7 @@ function Planner({ draft: d }: { draft: EventDraft }) {
           <div class="faces-pick">
             {Object.values(state.artists).map((a) => (
               <button class={`face ${d.featured.includes(a.id) ? 'on' : ''}`} disabled={a.relationship < 0} onClick={() => toggleArtist(a.id)}>
-                <Avatar artist={a} />
+                <ArtistPick state={state} artist={a} />
                 <small>{shortArtistName(a.name)}</small>
               </button>
             ))}
