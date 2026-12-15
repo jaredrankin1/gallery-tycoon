@@ -1,7 +1,9 @@
 // Shared little pieces: formatting, art thumbnails, artist avatars, meters.
 import type { ComponentChildren } from 'preact';
 import { relationshipLabel, type Artist, type Artwork } from '../game';
+import { artistLook } from '../data/artistTalk';
 import { hueOf } from '../render/iso';
+import { portraitUrl } from '../render/sprites';
 import { paintingUrl } from '../render/paintings';
 import { Icon } from './icons';
 
@@ -38,9 +40,12 @@ export function Avatar({ artist, size = 'md' }: { artist: Artist; size?: 'sm' | 
     .join('')
     .slice(0, 2);
   const mood = artist.relationship >= 35 ? 'warm' : artist.relationship < -10 ? 'cold' : 'neutral';
+  // Artists with a sprite sheet of their own show their talk portrait; the rest, initials.
+  const look = artistLook(artist.id);
+  const face = look.variant === 0 ? portraitUrl(look.sprite) : undefined;
   return (
     <span class={`avatar ${size} ${mood}`} style={{ '--h': hueOf(artist.id) }} title={relationshipLabel(artist.relationship)}>
-      {initials}
+      {face ? <img src={face} alt="" /> : initials}
     </span>
   );
 }

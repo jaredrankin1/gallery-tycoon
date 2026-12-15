@@ -2,7 +2,7 @@ import type { Id } from '../game/types';
 
 // How each artist looks and sounds when they drop by the gallery with new work.
 //
-// LOOKS: for now every artist borrows one of the visitor sprite sheets, recoloured
+// LOOKS: artists without a sheet of their own borrow a visitor sprite sheet, recoloured
 // (variant 1-4 shifts clothes and hair, never skin) so they don't read as that
 // visitor. When a new artist sheet arrives: slice it into src/assets/sprites/
 // (<name>.png, <name>-portrait.png, an entry in sprites.json with the visitor
@@ -55,6 +55,11 @@ export const ARTIST_TALK: Record<Id, ArtistVoiceSeed> = {
   'a-lena': { look: { sprite: 'hana', variant: 3 }, greeting: 'Hi. Sorry, I smell like fixer. I printed this one at four this morning and it was finally right.' },
   'a-boone': { look: { sprite: 'edmund', variant: 2 }, greeting: 'Howdy. Mind the spurs, they’re staying on. Brought you a little piece of the range.' },
   'a-ezra': { look: { sprite: 'fen', variant: 3 }, greeting: 'Oh. Hi. It’s brighter in here than in my paintings. That’s okay. I brought some dusk with me.' },
+  'a-ruben': { look: { sprite: 'ruben', variant: 0 }, greeting: 'Yo! Turn this up, whatever it is. I crowned a fire hydrant last week. Wait till you see what I crowned this time.' },
+  'a-della': {
+    look: { sprite: 'della', variant: 0 },
+    greeting: 'Hi there. Sorry I’m late. I stopped at a diner and the light on the ketchup bottle was just perfect. Anyway, I brought pie. Well, a painting of pie.',
+  },
   'a-lupe': { look: { sprite: 'sunny', variant: 1 }, greeting: 'Ciao! Careful, the corner’s still wet. Go on, you can touch the other end. Everybody does.' },
 };
 
