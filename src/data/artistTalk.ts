@@ -40,9 +40,9 @@ export const ARTIST_TALK: Record<Id, ArtistVoiceSeed> = {
   'a-juno': { look: { sprite: 'mei', variant: 2 }, greeting: 'Hey! This one’s from the new run. Number one of twelve. Glitter got everywhere, sorry.' },
   'a-ollie': { look: { sprite: 'fen', variant: 4 }, greeting: 'Hey. This little guy wanted to see your gallery. He looks annoyed, but that means he likes it.' },
   'a-castellani': {
-    look: { sprite: 'victor', variant: 2 },
+    look: { sprite: 'castellani', variant: 0 },
     speaker: 'Signora Castellani',
-    greeting: 'Buongiorno. The family asked me to see where Great-uncle Aurelio might live next. He is very particular.',
+    greeting: 'Buongiorno. I am here on behalf of the Castellani estate. Let us see what you have done for us.',
   },
   'a-pim': { look: { sprite: 'kofi', variant: 2 }, greeting: 'Hey! Okay, this one is nine hundred and twelve polygons. I counted. Twice.' },
   'a-saskia': { look: { sprite: 'beatrix', variant: 3 }, greeting: 'Good evening. I brought a still life. Nothing in it is alive, which is rather the point.' },
@@ -65,6 +65,18 @@ export const ARTIST_TALK: Record<Id, ArtistVoiceSeed> = {
 
 /** Look for an artist with no entry above (new seeds): a stable pick from the visitor sheets. */
 const FALLBACK_SPRITES = ['amara', 'dot', 'edmund', 'fen', 'mei', 'rosa', 'theo', 'victor', 'kofi', 'hana', 'beatrix', 'sunny'];
+
+/** What to call an artist in short: their first name, or the whole name for an estate or school ("The Vell River School"). */
+export const shortArtistName = (name: string) => (name.startsWith('The ') ? name : name.split(' ')[0]);
+
+const TITLES = ['Signora', 'Signor', 'Madame', 'Mrs', 'Mr', 'Ms', 'Dr'];
+
+/** What to call whoever actually walks in: the estate's visitor if it sends one (with her title), else the artist. */
+export function callerName(artistId: Id, name: string): string {
+  const speaker = ARTIST_TALK[artistId]?.speaker;
+  if (!speaker) return shortArtistName(name);
+  return TITLES.includes(speaker.split(' ')[0]) ? speaker : speaker.split(' ')[0];
+}
 
 export function artistLook(artistId: Id): ArtistLook {
   const known = ARTIST_TALK[artistId]?.look;

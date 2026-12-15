@@ -107,20 +107,36 @@ FRAMES = {
         'notes': [(542, 1102), (691, 1103), (840, 1104), (997, 1103)],  # a slice of pie
         'chat': [(535, 1268), (697, 1267), (848, 1268), (1001, 1268)],
     },
+    'castellani': {  # the Castellani estate's visitor
+        'idle': [(591, 76), (745, 77), (894, 77), (1047, 77)],
+        'walk': [(549, 216), (637, 216), (722, 217), (805, 216), (891, 216), (978, 216), (1061, 216), (1143, 217)],
+        'look': [(573, 346), (681, 347), (785, 346), (892, 345), (999, 346), (1105, 347)],
+        'think': [(588, 478), (737, 478), (890, 478), (1040, 478)],
+        'impressed': [(584, 610), (738, 610), (889, 611), (1042, 610)],
+        'disapprove': [(586, 739), (739, 739), (891, 739), (1043, 739)],
+        'photo': [(586, 875), (736, 874), (891, 875), (1051, 875)],  # opera glasses
+        'notes': [(583, 1017), (739, 1016), (893, 1018), (1055, 1016)],  # clipboard
+        'chat': [(586, 1172), (751, 1172), (905, 1171), (1062, 1172)],
+    },
 }
 # Poses the sheets draw from the waist up. They get legs from the standing frame.
 WAIST_UP = {
+    # Signora Castellani's sheet crops most rows at the knee (and draws them closer up).
+    'castellani': [p for a in ('look', 'think', 'impressed', 'disapprove', 'photo', 'notes', 'chat') for p in FRAMES['castellani'][a]],
     'sunny': [(1330, 580), (1465, 580)],
     'beatrix': [(420, 620), (560, 620), (1085, 620), (840, 620), (965, 620), (1325, 620), (1210, 620), (60, 620), (185, 620), (300, 620), (710, 620)],
     'kofi': [(1063, 600), (1320, 600), (925, 600), (1195, 600), (1465, 600)],
     'hana': [(1365, 610), (1265, 610), (1100, 790), (1240, 790)],
     'assistant': [(68, 578), (205, 578), (343, 578), (480, 578), (620, 578), (740, 580), (1000, 575), (1250, 575), (1420, 575), (1130, 575), (875, 575)],
 }
+# Rows trimmed off the bottom of waist-up frames, where a ruled line cut them.
+WAIST_TRIM = {'castellani': 6}
 # The sheets draw some poses bigger than the standing figure (a closer
 # "camera" for sitting, crouching and lying down). Each is shrunk so the head
 # is the size it is when standing. Animation -> scale, or a frame point -> scale
 # for one frame. Measured by eye against the first idle frame.
 POSE_SCALE = {
+    'castellani': {'walk': 1.17, (891, 875): 0.84},  # walk is drawn smaller than idle; opera glasses hide the face
     'sunny': {'look': 0.88, 'think': 0.95, 'impressed': 0.77, 'disapprove': 0.78, 'photo': 0.81, 'notes': 0.82},
     'hana': {'look': 0.75, 'think': 0.75, 'photo': 0.75, 'notes': 0.78},
     'kofi': {'impressed': 0.8, 'photo': 0.8, 'notes': 0.8},
@@ -129,10 +145,10 @@ POSE_SCALE = {
 }
 # Standing height relative to an average adult, from the sheets (Sunny is a
 # short fellow, Kofi tall).
-HEIGHT = {'ruben': 1.05, 'della': 0.92, 'sunny': 0.9, 'hana': 0.97, 'kofi': 1.05, 'beatrix': 1.0, 'assistant': 0.92}
+HEIGHT = {'ruben': 1.05, 'della': 0.92, 'castellani': 1.0, 'sunny': 0.9, 'hana': 0.97, 'kofi': 1.05, 'beatrix': 1.0, 'assistant': 0.92}
 
 # (left, top, side) of the square portrait crop.
-PORTRAIT = {'ruben': (70, 1720, 250), 'della': (34, 36, 284), 'sunny': (12, 10, 300), 'beatrix': (12, 24, 300), 'kofi': (8, 10, 296), 'hana': (14, 14, 268), 'assistant': (10, 6, 300)}
+PORTRAIT = {'ruben': (70, 1720, 250), 'della': (34, 36, 284), 'castellani': (18, 6, 340), 'sunny': (12, 10, 300), 'beatrix': (12, 24, 300), 'kofi': (8, 10, 296), 'hana': (14, 14, 268), 'assistant': (10, 6, 300)}
 
 
 # Animations that come from a sheet of their own: animation -> loader returning
@@ -169,10 +185,10 @@ def ref_height(stand, height):
 # backgrounds are noisy and boxed in by ruled lines, which would stop the flood
 # fill. So: blank the label column, rub out the ruled lines, and snap every
 # near-background pixel to one colour before finding figures.
-CLEAN = {'ruben': (0, 40), 'della': (462, 40)}
+CLEAN = {'ruben': (0, 40), 'della': (462, 40), 'castellani': (506, 40)}
 # Sparks and swipes drawn a little to the side of the figure, within this many
 # pixels, come with it (only sideways: above and below are the next rows).
-NEAR = {'ruben': 40, 'della': 30}
+NEAR = {'ruben': 40, 'della': 30, 'castellani': 30}
 
 
 def clean(rgb, x0, tol):
@@ -181,14 +197,16 @@ def clean(rgb, x0, tol):
     out = rgb.copy()
     out[:, :x0] = bg
     dark = np.abs(out - bg).sum(2) > 60
-    # the lines and their soft edges, a few pixels either side
-    for axis, rule in ((1, dark[:, x0:].mean(1) > 0.8), (0, dark.mean(0) > 0.9)):
-        for k in np.nonzero(rule)[0]:
-            sl = slice(max(0, k - 3), k + 4)
-            if axis == 1:
-                out[sl] = bg
-            else:
-                out[:, sl] = bg
+    # The lines and their soft edges, a few pixels either side, except where a
+    # figure crosses the line (a pixel just past the line on both sides isn't background).
+    near_bg = np.abs(out - bg).sum(2) < 60
+    h, w = near_bg.shape
+    for k in np.nonzero(dark[:, x0:].mean(1) > 0.8)[0]:
+        keep = ~near_bg[max(0, k - 5)] & ~near_bg[min(h - 1, k + 5)]
+        out[max(0, k - 3):k + 4][:, ~keep] = bg
+    for k in np.nonzero(dark.mean(0) > 0.9)[0]:
+        keep = ~near_bg[:, max(0, k - 5)] & ~near_bg[:, min(w - 1, k + 5)]
+        out[:, max(0, k - 3):k + 4][~keep] = bg
     out[np.abs(out - bg).sum(2) < tol] = bg
     return out
 
@@ -232,15 +250,16 @@ def frame_at(rgb, lab, sizes, boxes, pt, near=0):
     return Image.fromarray(rgba, 'RGBA')
 
 
-def add_legs(frame, idle):
+def add_legs(frame, idle, scale=None):
     """A waist-up pose, drawn a little larger, on top of the legs of a standing frame.
 
     Finds the scale and offset where the head and shoulders best overlap the
     standing frame's, then draws the standing frame's lower body underneath.
+    `scale` fixes the scale when a prop hides the face and the search goes wrong.
     """
     ia = np.asarray(idle)[:, :, 3] > 0
     best = None
-    for s in np.linspace(0.6, 1.1, 26):
+    for s in [scale] if scale else np.linspace(0.6, 1.1, 26):
         w, h = max(1, round(frame.width * s)), max(1, round(frame.height * s))
         if h >= idle.height:
             continue
@@ -279,8 +298,9 @@ def build(name):
 
     def get(anim, p):
         f = frame_at(rgb, lab, sizes, boxes, p, NEAR.get(name, 0))
-        if p in waist:
-            return add_legs(f, idle)  # already matched to the standing head
+        if p in waist:  # matched to the standing head; a POSE_SCALE entry for the point fixes the scale
+            trim = WAIST_TRIM.get(name, 0)
+            return add_legs(f.crop((0, 0, f.width, f.height - trim)), idle, fix.get(p))
         k = fix.get(p, fix.get(anim, 1.0))
         if k != 1.0:
             f = f.resize((max(1, round(f.width * k)), max(1, round(f.height * k))), Image.LANCZOS)

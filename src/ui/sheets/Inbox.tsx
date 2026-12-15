@@ -1,5 +1,6 @@
 import { ASSISTANT, EVENT_KIND, weekday, type FeedItem } from '../../game';
 import { portraitUrl } from '../../render/sprites';
+import { callerName } from '../../data/artistTalk';
 import { Sheet } from '../bits';
 import { useGame, type Ui } from '../context';
 import { Icon } from '../icons';
@@ -39,7 +40,7 @@ export function InboxSheet({ onTalk }: { onTalk: () => void }) {
   const call = state.artistCall && state.artistCall.stage !== 'done' ? state.artistCall : null;
   if (call) {
     const a = state.artists[call.artistId];
-    todos.push({ key: 'call', icon: 'artists', tone: 'blue', title: `${a?.name.split(' ')[0] ?? 'An artist'} is here with new work`, note: 'The clock stops while you talk', cta: 'Talk', go: onTalk, primary: true });
+    todos.push({ key: 'call', icon: 'artists', tone: 'blue', title: `${a ? callerName(a.id, a.name) : 'An artist'} is here with new work`, note: 'The clock stops while you talk', cta: 'Talk', go: onTalk, primary: true });
   }
   const tonight = state.events.find((e) => e.day === state.day);
   if (tonight) todos.push({ key: 'tonight', icon: 'events', tone: 'red', title: `${EVENT_KIND[tonight.kind].label} tonight`, note: `${tonight.hospitality.guests} guests invited`, cta: 'See', go: () => open({ sheet: 'calendar' }) });
