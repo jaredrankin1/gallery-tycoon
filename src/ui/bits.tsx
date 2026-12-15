@@ -1,6 +1,8 @@
 // Shared little pieces: formatting, art thumbnails, artist avatars, meters.
 import type { ComponentChildren } from 'preact';
-import { relationshipLabel, type Artist, type Artwork } from '../game';
+import { relationshipLabel, type Artist, type Artwork, type GameState } from '../game';
+import { PAINTINGS, type PaintingSeed } from '../data/paintings';
+import { SCULPTURES, type SculptureSeed } from '../data/sculptures';
 import { artistLook } from '../data/artistTalk';
 import { hueOf } from '../render/iso';
 import { portraitUrl } from '../render/sprites';
@@ -29,6 +31,45 @@ export function ArtThumb({ work, size = 'md' }: { work: Pick<Artwork, 'id' | 'im
   return (
     <span class={`thumb ${size}`} style={{ '--h': h, '--h2': (h + 140) % 360 }}>
       <i />
+    </span>
+  );
+}
+
+/**
+ * One piece that shows what an artist makes: something of theirs you own,
+ * else something of theirs in the game, else the first piece in their catalogue.
+ */
+export function sampleWork(state: GameState, a: Artist) {
+  const theirs = Object.values(state.artworks).filter((w) => w.artistId === a.id && w.image && !w.stolen);
+  const owned = theirs.find((w) => w.status === 'display') ?? theirs.find((w) => w.status === 'storage');
+  if (owned) return { id: owned.id, image: owned.image, form: owned.form, title: owned.title, note: 'In your collection' };
+  if (theirs[0]) return { id: theirs[0].id, image: theirs[0].image, form: theirs[0].form, title: theirs[0].title, note: 'Recent work' };
+  const seed: (PaintingSeed & { form?: SculptureSeed['form'] }) | undefined =
+    PAINTINGS.find((w) => w.artistId === a.id) ?? SCULPTURES.find((w) => w.artistId === a.id);
+  if (seed) return { id: seed.image, image: seed.image, form: seed.form, title: seed.title, note: 'Recent work' };
+  return null;
+}
+
+const initialsOf = (name: string) =>
+  name
+    .split(' ')
+    .filter((p) => /^[A-Za-z]/.test(p))
+    .map((p) => p[0].toUpperCase())
+    .join('')
+    .slice(0, 2);
+
+/**
+ * An artist as a pick: one of their works with their initials pinned to the
+ * corner. Artists with nothing to show get a plain colour block instead.
+ */
+export function ArtistPick({ state, artist, size = 'md' }: { state: GameState; artist: Artist; size?: 'sm' | 'md' }) {
+  const work = sampleWork(state, artist);
+  const src = work?.image && paintingUrl(work.image);
+  const mood = artist.relationship >= 35 ? 'warm' : artist.relationship < -10 ? 'cold' : 'neutral';
+  return (
+    <span class={`pick-art ${size} ${mood}`} style={{ '--h': hueOf(artist.id) }} title={work ? `“${work.title}”` : relationshipLabel(artist.relationship)}>
+      {src ? <img class={work?.form && work.form !== 'painting' ? 'obj' : ''} src={src} alt="" loading="lazy" /> : <span class="pick-blank" />}
+      <b class="pick-initials">{initialsOf(artist.name)}</b>
     </span>
   );
 }

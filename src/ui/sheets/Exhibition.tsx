@@ -10,7 +10,7 @@ import {
   type ExhibitionTheme,
   type GameState,
 } from '../../game';
-import { ArtThumb, Avatar, Meter, money } from '../bits';
+import { ArtistPick, ArtThumb, Meter, money } from '../bits';
 import { useGame } from '../context';
 import { Icon } from '../icons';
 
@@ -102,7 +102,7 @@ function PlanShow() {
       <div class="theme-chips">
         {options.map(({ theme: t, syn: s }) => (
           <button class={`theme-chip ${sameTheme(t, theme) ? 'on' : ''} ${s.onTheme.length >= EXHIBITION.minWorks ? 'ready' : ''}`} onClick={() => setPick(t)}>
-            {t.kind === 'solo' && <Avatar artist={state.artists[t.artistId]} size="sm" />}
+            {t.kind === 'solo' && <ArtistPick state={state} artist={state.artists[t.artistId]} size="sm" />}
             <span>{t.kind === 'solo' ? state.artists[t.artistId].name.split(' ')[0] : themeTitle(state, t)}</span>
             <i>{s.onTheme.length}</i>
           </button>
