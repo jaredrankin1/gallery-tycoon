@@ -1,3 +1,4 @@
+import { callerName } from '../data/artistTalk';
 import {
   assistantPose,
   callTimeline,
@@ -849,7 +850,7 @@ export class IsoRenderer {
       id: v.guestId,
       x: this.origin.x + this.pan.x + p.x * k,
       y: this.origin.y + this.pan.y + top * k,
-      name: v.name?.split(' ')[0] ?? 'Artist',
+      name: v.name ? callerName(call.artistId, v.name) : 'Artist',
       waiting: call.stage === 'waiting',
     };
   }

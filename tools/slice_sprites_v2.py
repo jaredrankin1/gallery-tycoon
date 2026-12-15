@@ -84,20 +84,59 @@ FRAMES = {
         'crossed': [(1130, 575)],
         'look': [(875, 575)],
     },
+    # Grid sheets (one row per animation, labels down the left). Cleaned by CLEAN first.
+    'ruben': {
+        'idle': [(196, 103), (343, 102), (494, 101), (652, 103)],
+        'walk': [(176, 303), (254, 303), (336, 303), (415, 303), (502, 303), (583, 303), (666, 304), (752, 303)],
+        'look': [(186, 499), (291, 500), (397, 499), (508, 499), (616, 499), (727, 500)],
+        'think': [(224, 687), (360, 687), (492, 687), (628, 687)],
+        'impressed': [(229, 865), (360, 866), (524, 866), (683, 865)],
+        'disapprove': [(229, 1039), (377, 1039), (530, 1039), (687, 1039)],
+        'photo': [(228, 1219), (386, 1219), (532, 1219), (703, 1219)],  # slashes the air with an oil stick
+        'notes': [(232, 1405), (380, 1405), (526, 1406), (697, 1405)],  # toasts with red wine
+        'chat': [(230, 1597), (373, 1597), (530, 1597), (695, 1598)],
+    },
+    'della': {
+        'idle': [(539, 100), (695, 100), (842, 100), (982, 100)],
+        'walk': [(501, 253), (579, 253), (660, 252), (739, 252), (819, 253), (896, 253), (977, 253), (1059, 253)],
+        'look': [(523, 393), (626, 393), (726, 393), (829, 394), (929, 394), (1032, 394)],
+        'think': [(534, 539), (685, 540), (833, 540), (982, 540)],
+        'impressed': [(533, 682), (684, 683), (830, 684), (980, 683)],
+        'disapprove': [(536, 820), (687, 820), (834, 821), (985, 821)],
+        'photo': [(542, 960), (692, 960), (837, 960), (986, 960)],  # camera
+        'notes': [(542, 1102), (691, 1103), (840, 1104), (997, 1103)],  # a slice of pie
+        'chat': [(535, 1268), (697, 1267), (848, 1268), (1001, 1268)],
+    },
+    'castellani': {  # the Castellani estate's visitor
+        'idle': [(591, 76), (745, 77), (894, 77), (1047, 77)],
+        'walk': [(549, 216), (637, 216), (722, 217), (805, 216), (891, 216), (978, 216), (1061, 216), (1143, 217)],
+        'look': [(573, 346), (681, 347), (785, 346), (892, 345), (999, 346), (1105, 347)],
+        'think': [(588, 478), (737, 478), (890, 478), (1040, 478)],
+        'impressed': [(584, 610), (738, 610), (889, 611), (1042, 610)],
+        'disapprove': [(586, 739), (739, 739), (891, 739), (1043, 739)],
+        'photo': [(586, 875), (736, 874), (891, 875), (1051, 875)],  # opera glasses
+        'notes': [(583, 1017), (739, 1016), (893, 1018), (1055, 1016)],  # clipboard
+        'chat': [(586, 1172), (751, 1172), (905, 1171), (1062, 1172)],
+    },
 }
 # Poses the sheets draw from the waist up. They get legs from the standing frame.
 WAIST_UP = {
+    # Signora Castellani's sheet crops most rows at the knee (and draws them closer up).
+    'castellani': [p for a in ('look', 'think', 'impressed', 'disapprove', 'photo', 'notes', 'chat') for p in FRAMES['castellani'][a]],
     'sunny': [(1330, 580), (1465, 580)],
     'beatrix': [(420, 620), (560, 620), (1085, 620), (840, 620), (965, 620), (1325, 620), (1210, 620), (60, 620), (185, 620), (300, 620), (710, 620)],
     'kofi': [(1063, 600), (1320, 600), (925, 600), (1195, 600), (1465, 600)],
     'hana': [(1365, 610), (1265, 610), (1100, 790), (1240, 790)],
     'assistant': [(68, 578), (205, 578), (343, 578), (480, 578), (620, 578), (740, 580), (1000, 575), (1250, 575), (1420, 575), (1130, 575), (875, 575)],
 }
+# Rows trimmed off the bottom of waist-up frames, where a ruled line cut them.
+WAIST_TRIM = {'castellani': 6}
 # The sheets draw some poses bigger than the standing figure (a closer
 # "camera" for sitting, crouching and lying down). Each is shrunk so the head
 # is the size it is when standing. Animation -> scale, or a frame point -> scale
 # for one frame. Measured by eye against the first idle frame.
 POSE_SCALE = {
+    'castellani': {'walk': 1.17, (891, 875): 0.84},  # walk is drawn smaller than idle; opera glasses hide the face
     'sunny': {'look': 0.88, 'think': 0.95, 'impressed': 0.77, 'disapprove': 0.78, 'photo': 0.81, 'notes': 0.82},
     'hana': {'look': 0.75, 'think': 0.75, 'photo': 0.75, 'notes': 0.78},
     'kofi': {'impressed': 0.8, 'photo': 0.8, 'notes': 0.8},
@@ -106,10 +145,10 @@ POSE_SCALE = {
 }
 # Standing height relative to an average adult, from the sheets (Sunny is a
 # short fellow, Kofi tall).
-HEIGHT = {'sunny': 0.9, 'hana': 0.97, 'kofi': 1.05, 'beatrix': 1.0, 'assistant': 0.92}
+HEIGHT = {'ruben': 1.05, 'della': 0.92, 'castellani': 1.0, 'sunny': 0.9, 'hana': 0.97, 'kofi': 1.05, 'beatrix': 1.0, 'assistant': 0.92}
 
 # (left, top, side) of the square portrait crop.
-PORTRAIT = {'sunny': (12, 10, 300), 'beatrix': (12, 24, 300), 'kofi': (8, 10, 296), 'hana': (14, 14, 268), 'assistant': (10, 6, 300)}
+PORTRAIT = {'ruben': (70, 1720, 250), 'della': (34, 36, 284), 'castellani': (18, 6, 340), 'sunny': (12, 10, 300), 'beatrix': (12, 24, 300), 'kofi': (8, 10, 296), 'hana': (14, 14, 268), 'assistant': (10, 6, 300)}
 
 
 # Animations that come from a sheet of their own: animation -> loader returning
@@ -142,10 +181,40 @@ def ref_height(stand, height):
     return round(stand / STAND / height)
 
 
+# Grid sheets: name -> (x where the frames start, background tolerance). Their
+# backgrounds are noisy and boxed in by ruled lines, which would stop the flood
+# fill. So: blank the label column, rub out the ruled lines, and snap every
+# near-background pixel to one colour before finding figures.
+CLEAN = {'ruben': (0, 40), 'della': (462, 40), 'castellani': (506, 40)}
+# Sparks and swipes drawn a little to the side of the figure, within this many
+# pixels, come with it (only sideways: above and below are the next rows).
+NEAR = {'ruben': 40, 'della': 30, 'castellani': 30}
+
+
+def clean(rgb, x0, tol):
+    rgb = rgb.astype(np.int16)
+    bg = np.median(rgb[:, x0:].reshape(-1, 3), axis=0).astype(np.int16)
+    out = rgb.copy()
+    out[:, :x0] = bg
+    dark = np.abs(out - bg).sum(2) > 60
+    # The lines and their soft edges, a few pixels either side, except where a
+    # figure crosses the line (a pixel just past the line on both sides isn't background).
+    near_bg = np.abs(out - bg).sum(2) < 60
+    h, w = near_bg.shape
+    for k in np.nonzero(dark[:, x0:].mean(1) > 0.8)[0]:
+        keep = ~near_bg[max(0, k - 5)] & ~near_bg[min(h - 1, k + 5)]
+        out[max(0, k - 3):k + 4][:, ~keep] = bg
+    for k in np.nonzero(dark.mean(0) > 0.9)[0]:
+        keep = ~near_bg[:, max(0, k - 5)] & ~near_bg[:, min(w - 1, k + 5)]
+        out[:, max(0, k - 3):k + 4][~keep] = bg
+    out[np.abs(out - bg).sum(2) < tol] = bg
+    return out
+
+
 def figures(name):
     img = Image.open(os.path.join(SRC, f'{name}.png')).convert('RGB')
     rgb = np.asarray(img)
-    fg = ~flood_background(rgb.astype(np.int16))
+    fg = ~flood_background(clean(rgb, *CLEAN[name]) if name in CLEAN else rgb.astype(np.int16))
     lab, sizes = label(fg)
     boxes = {}
     ys, xs = np.nonzero(lab)
@@ -156,7 +225,7 @@ def figures(name):
     return rgb, lab, sizes, boxes
 
 
-def frame_at(rgb, lab, sizes, boxes, pt):
+def frame_at(rgb, lab, sizes, boxes, pt, near=0):
     x, y = pt
     # the biggest shape whose box holds the point
     hits = [i for i, (x0, y0, x1, y1) in boxes.items() if x0 <= x <= x1 and y0 <= y <= y1 and sizes[i] >= 800]
@@ -165,24 +234,32 @@ def frame_at(rgb, lab, sizes, boxes, pt):
     i = max(hits, key=lambda k: sizes[k])
     x0, y0, x1, y1 = boxes[i]
     mask = lab == i
-    # bring along small detached bits that sit inside this figure's box
+    # bring along small detached bits that sit inside this figure's box (or
+    # within `near` of it), but not specks
+    grow = []
     for j, (a, b, c, d) in boxes.items():
-        if j != i and sizes[j] < 800 and a >= x0 and c <= x1 and b >= y0 and d <= y1:
+        if j == i or sizes[j] >= 800 or (near and sizes[j] < 25):
+            continue
+        if a >= x0 - near and c <= x1 + near and b >= y0 - min(near, 6) and d <= y1 + min(near, 6):
             mask |= lab == j
+            grow.append((a, b, c, d))
+    for a, b, c, d in grow:
+        x0, y0, x1, y1 = min(x0, a), min(y0, b), max(x1, c), max(y1, d)
     m = mask[y0:y1 + 1, x0:x1 + 1]
     rgba = np.dstack([rgb[y0:y1 + 1, x0:x1 + 1], (m * 255).astype(np.uint8)])
     return Image.fromarray(rgba, 'RGBA')
 
 
-def add_legs(frame, idle):
+def add_legs(frame, idle, scale=None):
     """A waist-up pose, drawn a little larger, on top of the legs of a standing frame.
 
     Finds the scale and offset where the head and shoulders best overlap the
     standing frame's, then draws the standing frame's lower body underneath.
+    `scale` fixes the scale when a prop hides the face and the search goes wrong.
     """
     ia = np.asarray(idle)[:, :, 3] > 0
     best = None
-    for s in np.linspace(0.6, 1.1, 26):
+    for s in [scale] if scale else np.linspace(0.6, 1.1, 26):
         w, h = max(1, round(frame.width * s)), max(1, round(frame.height * s))
         if h >= idle.height:
             continue
@@ -214,15 +291,16 @@ def add_legs(frame, idle):
 
 def build(name):
     rgb, lab, sizes, boxes = figures(name)
-    idle = frame_at(rgb, lab, sizes, boxes, FRAMES[name]['idle'][0])
+    idle = frame_at(rgb, lab, sizes, boxes, FRAMES[name]['idle'][0], NEAR.get(name, 0))
     waist = set(WAIST_UP.get(name, []))
 
     fix = POSE_SCALE.get(name, {})
 
     def get(anim, p):
-        f = frame_at(rgb, lab, sizes, boxes, p)
-        if p in waist:
-            return add_legs(f, idle)  # already matched to the standing head
+        f = frame_at(rgb, lab, sizes, boxes, p, NEAR.get(name, 0))
+        if p in waist:  # matched to the standing head; a POSE_SCALE entry for the point fixes the scale
+            trim = WAIST_TRIM.get(name, 0)
+            return add_legs(f.crop((0, 0, f.width, f.height - trim)), idle, fix.get(p))
         k = fix.get(p, fix.get(anim, 1.0))
         if k != 1.0:
             f = f.resize((max(1, round(f.width * k)), max(1, round(f.height * k))), Image.LANCZOS)

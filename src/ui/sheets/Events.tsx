@@ -1,3 +1,4 @@
+import { shortArtistName } from '../../data/artistTalk';
 import {
   CHEESE_PER_GUEST,
   HOSTED_AUCTION,
@@ -79,7 +80,7 @@ export function CalendarSheet() {
                     <small class="muted">
                       {e.kind === 'auction'
                         ? `Collectors' consignments, ${Math.round(HOSTED_AUCTION.commission * 100)}% commission`
-                        : e.featuredArtistIds.map((id) => state.artists[id].name.split(' ')[0]).join(', ') || 'No featured artist'}
+                        : e.featuredArtistIds.map((id) => shortArtistName(state.artists[id].name)).join(', ') || 'No featured artist'}
                     </small>
                   </span>
                   <small class="muted">
@@ -205,7 +206,7 @@ function Planner({ draft: d }: { draft: EventDraft }) {
             {Object.values(state.artists).map((a) => (
               <button class={`face ${d.featured.includes(a.id) ? 'on' : ''}`} disabled={a.relationship < 0} onClick={() => toggleArtist(a.id)}>
                 <Avatar artist={a} />
-                <small>{a.name.split(' ')[0]}</small>
+                <small>{shortArtistName(a.name)}</small>
               </button>
             ))}
           </div>

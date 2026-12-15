@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { shortArtistName } from '../../data/artistTalk';
 import {
   atRisk,
   canSponsor,
@@ -79,7 +80,7 @@ function ArtistCard({ a }: { a: Artist }) {
   const seenToday = a.lastVisitDay === state.day;
   const quiet = state.day - a.lastContactDay;
   const trend = a.fame - a.fameLastWeek;
-  const first = a.name.split(' ')[0];
+  const first = shortArtistName(a.name);
   const sponsorBlock = canSponsor(state, a);
   const rival = signedWithRival(state, a);
   const sample = sampleWork(state, a);

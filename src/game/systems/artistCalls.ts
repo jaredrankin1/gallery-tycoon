@@ -1,4 +1,4 @@
-import { ARTIST_TALK, artistLook, LINES, READS, VOICES, type Voice } from '../../data/artistTalk';
+import { ARTIST_TALK, artistLook, callerName, LINES, READS, VOICES, type Voice } from '../../data/artistTalk';
 import { TITLE_A, TITLE_B } from '../../data/artists';
 import { ARTIST_CALLS, DIFFICULTY, GUESTS, RULES, TIME } from '../config';
 import { clamp, type Rng } from '../rng';
@@ -21,7 +21,7 @@ import { absHour, type Segment } from './visits';
 // has a tone; how an artist takes each tone comes from their traits (see
 // TRAIT_TASTE), so knowing them (People > Artists) is how you talk well.
 
-const first = (a: Artist) => a.name.split(' ')[0];
+const first = (a: Artist) => callerName(a.id, a.name);
 const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 
 /** Who speaks for the artist: themselves, or an envoy for an estate. */

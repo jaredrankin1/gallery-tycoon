@@ -12,6 +12,7 @@ import { ArtistTalk, CallerFace } from './ArtistTalk';
 import { Onboarding } from './Onboarding';
 import { TutorialCard, tutorialPulse } from './Tutorial';
 import { portraitUrl } from '../render/sprites';
+import { callerName } from '../data/artistTalk';
 import { BooksSheet } from './sheets/Books';
 import { ShopSheet } from './sheets/Shop';
 import { CollectionSheet } from './sheets/Collection';
@@ -341,7 +342,7 @@ export function Game({ store, onQuit, onboarding, onSetupDone }: { store: Store;
             <CallerFace call={caller} />
             <span class="grow">
               <b>
-                {state.artists[caller.artistId]?.name.split(' ')[0]} {caller.stage === 'waiting' ? 'dropped by' : 'is waiting'}
+                {callerName(caller.artistId, state.artists[caller.artistId]?.name ?? '')} {caller.stage === 'waiting' ? 'dropped by' : 'is waiting'}
               </b>
               <small>{caller.stage === 'waiting' ? 'Brought new work to show you' : 'Still hoping to talk'}</small>
             </span>
