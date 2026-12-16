@@ -48,7 +48,7 @@ export const ARTIST_TALK: Record<Id, ArtistVoiceSeed> = {
   'a-saskia': { look: { sprite: 'beatrix', variant: 3 }, greeting: 'Good evening. I brought a still life. Nothing in it is alive, which is rather the point.' },
   'a-agnes': { look: { sprite: 'amara', variant: 1 }, greeting: 'Salve. Forgive the gold leaf on my sleeves. It gets everywhere, like glitter for monks.' },
   'a-vell': {
-    look: { sprite: 'dot', variant: 3 },
+    look: { sprite: 'cornelia', variant: 0 },
     speaker: 'Cornelia Vell',
     greeting: 'How do you do. Great-great-grandpapa painted this one from a rowing boat, in a thunderstorm. The family would like it seen.',
   },
