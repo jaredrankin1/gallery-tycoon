@@ -529,7 +529,9 @@ q.said::after { content: '”'; }
 .sale-head .grow { padding: 2.4cqw 3cqw 2.4cqw 0; display: flex; flex-direction: column; gap: 0.6cqw; }
 .sale-head .grow b { font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; }
 .lot { background: var(--card); border: var(--rule) solid var(--ink); padding: 2.4cqw 3cqw; display: flex; flex-direction: column; gap: 1.8cqw; }
-.lot.outbid { border-left: var(--thick) solid var(--red); }
+.lot.sealed { border-left: var(--thick) solid var(--blue); }
+.lot-rival { font-size: 0.78em; color: var(--ink); }
+.lot-amount { min-width: 18cqw; text-align: center; align-self: center; }
 .lot.won { background: var(--tint); }
 .lot.lost, .lot.passed { opacity: 0.6; }
 .lot-top { display: flex; align-items: center; gap: 3cqw; }

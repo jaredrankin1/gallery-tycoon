@@ -12,7 +12,7 @@ import { post } from './systems/ledger';
 import { advanceTutorial, skipTutorial, startTutorial } from './systems/tutorial';
 import { notify } from './systems/feed';
 import { openingStock, orderStock, shelfSpace } from './systems/shop';
-import { hostedAuctionTooSoon, passLot, placeBid } from './systems/auctions';
+import { hostedAuctionTooSoon, placeBid, withdrawBid } from './systems/auctions';
 import { appraiserDiscount, hire, hired, letGo } from './systems/staff';
 import { stepHour } from './clock';
 import type { BudgetPlan, EventKind, ExhibitionTheme, FixtureKind, GameState, HospitalityPlan, Id, MerchKind, StaffRole, StipendTier } from './types';
@@ -47,9 +47,9 @@ export type Action =
   | { type: 'restockMerch'; kind: MerchKind; batches: number }
   | { type: 'setMerchPrice'; kind: MerchKind; price: number }
   | { type: 'setAutoRestock'; on: boolean }
-  /** Auction house sale: raise your paddle on a lot (one increment), or let it go. */
-  | { type: 'auctionBid'; lot: number }
-  | { type: 'auctionPass'; lot: number }
+  /** Auction house sale: leave or change a sealed maximum bid on a lot, or take it back. */
+  | { type: 'auctionBid'; lot: number; amount: number }
+  | { type: 'auctionWithdraw'; lot: number }
   /** Staff: take someone on (replacing whoever holds that job), or let them go. */
   | { type: 'hireStaff'; candidateId: string }
   | { type: 'letGoStaff'; role: StaffRole }
@@ -252,9 +252,9 @@ function apply(state: GameState, action: Action): string | void {
       return;
     }
     case 'auctionBid':
-      return placeBid(state, action.lot);
-    case 'auctionPass':
-      return passLot(state, action.lot);
+      return placeBid(state, action.lot, action.amount);
+    case 'auctionWithdraw':
+      return withdrawBid(state, action.lot);
     case 'hireStaff':
       return hire(state, action.candidateId);
     case 'letGoStaff':

@@ -9,7 +9,7 @@ import { resolveEvent } from './systems/events';
 import { notify } from './systems/feed';
 import { post } from './systems/ledger';
 import { refreshMarket } from './systems/market';
-import { auctionEndOfDay } from './systems/auctions';
+import { auctionEndOfDay, auctionHour } from './systems/auctions';
 import { shopEndOfDay, shopSales } from './systems/shop';
 import { hourOfGuests } from './systems/visits';
 import { payStaff, staffEndOfDay } from './systems/staff';
@@ -54,6 +54,8 @@ export function stepHour(state: GameState, rng: Rng): void {
     for (const e of tonight) resolveEvent(state, e, rng);
     state.events = state.events.filter((e) => e.day !== state.day);
   }
+
+  auctionHour(state);
 
   if (state.tick === TIME.ticksPerDay - 1) endOfDay(state, rng);
   else state.tick += 1;

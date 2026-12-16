@@ -109,24 +109,25 @@ export interface AuctionLot {
   /** The printed estimate. */
   low: number;
   high: number;
-  /** Lowest hammer price the consignor will take. The auctioneer bids on their behalf up to it. */
+  /** Lowest hammer price the consignor will take (hidden from the player). */
   reserve: number;
-  /** Current bid on the floor, 0 before anyone has bid. */
-  bid: number;
-  leader: 'you' | 'room' | null;
-  /** The most the room will go to (hidden from the player). */
+  /** Your sealed maximum, if you've bid. You can change or withdraw it until the sale. */
+  myBid?: number;
+  /** Index into AUCTION.rivals: the strongest rival bidder on this lot. */
+  rival: number;
+  /** That rival's sealed maximum (hidden from the player until the sale). */
   roomMax: number;
   state: 'open' | 'won' | 'lost' | 'passed';
   /** Hammer price once it's settled. */
   hammer?: number;
-  /** The auctioneer's last line, for the bidding panel. */
+  /** What happened at the sale, for the lot card. */
   call?: string;
 }
 
 export interface AuctionSale {
   id: Id;
   house: string;
-  /** Bidding runs all of this day and closes at midnight. Lots are on view before. */
+  /** Sealed bids are taken until the sale, at AUCTION.saleTick on this day. Lots are on view before. */
   day: number;
   lots: AuctionLot[];
 }

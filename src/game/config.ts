@@ -207,15 +207,27 @@ export const AUCTION = {
   estimate: [0.8, 1.2] as [number, number],
   /** Reserve as a share of the low estimate. */
   reserve: 0.8,
-  /** Bidding opens at this share of the low estimate. */
+  /** The smallest sealed bid the house accepts, as a share of the low estimate. */
   opening: 0.5,
-  /** The room's ceiling as a share of value. Below 1 on average: auctions are where bargains are. */
-  room: [0.55, 1.3] as [number, number],
+  /** Hour slot the sale runs on sale day (14 = 2 PM). Sealed bids are opened then; nothing can change after. */
+  saleTick: 14,
+  /**
+   * Rival collectors. Each lot draws one as its strongest rival; their sealed
+   * ceiling is a share of the work's value in their range. Below 1 on average:
+   * auctions are where bargains are. The catalogue lets slip who is interested.
+   */
+  rivals: [
+    { name: 'Viktor Hale', note: 'pays up for names he wants', room: [0.8, 1.35] },
+    { name: 'Mrs. Okafor', note: 'patient, rarely overpays', room: [0.55, 0.95] },
+    { name: 'The Brandt Foundation', note: 'a museum buyer, steady and sensible', room: [0.75, 1.1] },
+    { name: 'A dealer from Antwerp', note: 'wants it cheap to sell on', room: [0.5, 0.85] },
+    { name: 'Lulu Faraday', note: 'impossible to read', room: [0.5, 1.4] },
+  ] as { name: string; note: string; room: [number, number] }[],
   /** Buyer's premium on top of the hammer price. */
   buyersPremium: 0.15,
 };
 
-/** Bid increments, auction-house style. */
+/** Bid steps, auction-house style: the sealed-bid buttons move by these, and a winner pays one step over the runner-up. */
 export function bidIncrement(bid: number): number {
   return bid < 2_000 ? 100 : bid < 10_000 ? 250 : bid < 25_000 ? 500 : bid < 100_000 ? 1_000 : 5_000;
 }

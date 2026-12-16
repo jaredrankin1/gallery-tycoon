@@ -10,11 +10,14 @@ import { freshPainting, rollGrade } from './market';
 // Auctions, both sides of the paddle.
 //
 // Buying: an auction house holds a sale every week. Its lots are on view for
-// the days before, and on sale day you bid against the room one increment at
-// a time. The room has a hidden ceiling per lot, and the auctioneer bids on
-// the consignor's behalf up to the reserve. Over a run, the hammer comes in
-// below what a dealer asks, but nothing is certain and the buyer's premium is
-// added on top.
+// the days before, and you leave one sealed maximum bid per lot. At the sale
+// (2 PM on sale day) every bid is opened at once. The top bid wins and pays
+// one step over the runner-up (never less than the reserve), plus the buyer's
+// premium. You learn nothing until the sale, so there's nothing to gain from
+// pausing and fiddling: bid what the work is worth to you.
+//
+// Each lot has one strong rival collector, whose name the catalogue lets slip.
+// Their personality sets how high they're likely to go.
 //
 // Hosting: an "auction night" event. Collectors consign work, you sell it to
 // the evening's crowd and keep a commission on every lot that sells.
@@ -71,115 +74,138 @@ export function createSale(state: GameState, day: number, rng: Rng = saleRng(sta
     };
     const low = round50(value * AUCTION.estimate[0]);
     const high = round50(value * AUCTION.estimate[1]);
+    const rival = Math.floor(rng.next() * AUCTION.rivals.length);
+    const [lo, hi] = AUCTION.rivals[rival].room;
     sale.lots.push({
       artworkId: id,
       low,
       high,
       reserve: round50(low * AUCTION.reserve),
-      bid: 0,
-      leader: null,
-      roomMax: round50(value * rng.range(AUCTION.room[0], AUCTION.room[1])),
+      rival,
+      roomMax: round50(value * rng.range(lo, hi)),
       state: 'open',
     });
   }
   return sale;
 }
 
-/** The next amount the auctioneer will take from you. */
-export function askingBid(lot: AuctionLot): number {
-  return lot.bid === 0 ? round50(lot.low * AUCTION.opening) : lot.bid + bidIncrement(lot.bid);
-}
+/** The smallest sealed bid the house takes on a lot. */
+export const minimumBid = (lot: AuctionLot) => Math.max(50, round50(lot.low * AUCTION.opening));
 
 /** What winning at `hammer` actually costs, premium included. */
 export const withPremium = (hammer: number) => Math.round(hammer * (1 + AUCTION.buyersPremium));
 
 export const saleIsLive = (state: GameState) => !!state.auction && state.auction.day === state.day;
 
-const BIDDERS = ['a phone bidder', 'the room', 'someone online', 'a dealer in the front row', 'paddle 88', 'a bidder at the back'];
+/** Sealed bids are still being taken (any day up to the sale hour on sale day). */
+export const biddingOpen = (state: GameState) => {
+  const sale = state.auction;
+  return !!sale && (state.day < sale.day || (state.day === sale.day && state.tick <= AUCTION.saleTick && sale.lots.some((l) => l.state === 'open')));
+};
 
-/** You raise your paddle on a lot. The room answers, or it's yours. */
-export function placeBid(state: GameState, lotIndex: number): string | void {
+export const rivalOf = (lot: AuctionLot) => AUCTION.rivals[lot.rival] ?? AUCTION.rivals[0];
+
+/** Leave (or change) your sealed maximum on a lot. */
+export function placeBid(state: GameState, lotIndex: number, amount: number): string | void {
   const sale = state.auction;
   if (!sale) return 'There’s no sale on.';
-  if (sale.day > state.day) return 'Bidding hasn’t opened yet. The lots are on view until sale day.';
   const lot = sale.lots[lotIndex];
-  if (!lot || lot.state !== 'open') return 'That lot has closed.';
-  const ask = askingBid(lot);
-  if (state.cash - withPremium(ask) < RULES.overdraftLimit) return 'You can’t cover that bid and the buyer’s premium.';
-  const work = state.artworks[lot.artworkId];
-
-  lot.bid = ask;
-  lot.leader = 'you';
-  const counter = ask + bidIncrement(ask);
-  // The room goes on while someone's ceiling allows; the auctioneer bids up to the reserve for the consignor.
-  if (counter <= lot.roomMax || ask < lot.reserve) {
-    const rng = new Rng((lot.roomMax ^ Math.imul(ask, 2654435761)) >>> 0 || 1);
-    const who = counter <= lot.roomMax ? rng.pick(BIDDERS) : 'the auctioneer, on the book,';
-    lot.bid = counter;
-    lot.leader = 'room';
-    lot.call = `${$(ask)} from you… ${who} comes back at ${$(counter)}.`;
-    return;
-  }
-
-  // Nobody else. Going once, going twice…
-  lot.state = 'won';
-  lot.hammer = ask;
-  lot.call = `${$(ask)}… going once, going twice… sold, to you.`;
-  const cost = withPremium(ask);
-  post(state, 'art', -cost, `Won "${work.title}" at ${sale.house}`);
-  work.acquiredFor = cost;
-  work.price = round50(work.value * state.settings.defaultMarkup);
-  work.status = 'storage';
-  work.day = state.day;
-  work.source = 'auction';
-  adjustRelationship(state, work.artistId, 2);
-  notify(state, { kind: 'market', text: `Won “${work.title}” for ${$(ask)} (${$(cost)} with premium).`, amount: -cost });
+  if (!lot || lot.state !== 'open' || !biddingOpen(state)) return 'Bids for that lot have closed.';
+  const bid = round50(amount);
+  if (!(bid >= minimumBid(lot))) return `The house won’t take less than ${$(minimumBid(lot))}.`;
+  if (state.cash - withPremium(bid) < RULES.overdraftLimit) return 'You can’t cover that bid and the buyer’s premium.';
+  lot.myBid = bid;
 }
 
-/** You drop out of a lot: it goes to the room if they're on, or it's bought in. */
-export function passLot(state: GameState, lotIndex: number): string | void {
+/** Take your sealed bid back before the sale. */
+export function withdrawBid(state: GameState, lotIndex: number): string | void {
   const sale = state.auction;
-  if (!sale || sale.day > state.day) return 'Bidding hasn’t opened yet.';
-  const lot = sale.lots[lotIndex];
-  if (!lot || lot.state !== 'open') return 'That lot has closed.';
-  settleWithoutYou(lot);
-}
-
-function settleWithoutYou(lot: AuctionLot): void {
-  // A room lead above anyone's real ceiling is just the auctioneer on the book: bought in.
-  if (lot.bid > 0 && lot.bid <= lot.roomMax) {
-    lot.state = 'lost';
-    lot.hammer = lot.bid;
-  } else if (lot.bid === 0 && lot.roomMax >= lot.reserve) {
-    lot.state = 'lost';
-    lot.hammer = Math.max(lot.reserve, round50(lot.roomMax * 0.92));
-  } else {
-    lot.state = 'passed';
-  }
-  lot.call = lot.state === 'lost' ? `Sold to ${lot.bid > 0 ? 'the room' : 'a phone bidder'} for ${$(lot.hammer!)}.` : 'No sale: bought in below the reserve.';
+  const lot = sale?.lots[lotIndex];
+  if (!sale || !lot || lot.state !== 'open' || !biddingOpen(state)) return 'Bids for that lot have closed.';
+  delete lot.myBid;
 }
 
 /**
- * At midnight. On the morning a sale opens, says so; when a sale day ends,
- * settles every open lot and catalogues next week's sale.
+ * Opens the sealed bids on one lot. Second price: the winner pays one step
+ * over the runner-up, at least the reserve, never more than their own bid.
+ */
+function settleLot(state: GameState, sale: AuctionSale, lot: AuctionLot): void {
+  const rival = rivalOf(lot);
+  let mine = lot.myBid ?? 0;
+  // A bid you can no longer cover is void.
+  if (mine && state.cash - withPremium(Math.min(mine, Math.max(lot.reserve, lot.roomMax + bidIncrement(lot.roomMax)))) < RULES.overdraftLimit) {
+    mine = 0;
+    lot.call = 'Your bid was void: you couldn’t cover it on the day. ';
+  } else lot.call = '';
+
+  if (mine > lot.roomMax && mine >= lot.reserve) {
+    const hammer = Math.min(mine, Math.max(lot.reserve, lot.roomMax + bidIncrement(lot.roomMax)));
+    lot.state = 'won';
+    lot.hammer = hammer;
+    lot.call += lot.roomMax >= lot.reserve ? `${rival.name} went to ${$(lot.roomMax)}. Yours at ${$(hammer)}.` : `Nobody else came close. Yours at the reserve, ${$(hammer)}.`;
+    const work = state.artworks[lot.artworkId];
+    const cost = withPremium(hammer);
+    post(state, 'art', -cost, `Won "${work.title}" at ${sale.house}`);
+    work.acquiredFor = cost;
+    work.price = round50(work.value * state.settings.defaultMarkup);
+    work.status = 'storage';
+    work.day = state.day;
+    work.source = 'auction';
+    adjustRelationship(state, work.artistId, 2);
+    notify(state, { kind: 'market', text: `Won “${work.title}” for ${$(hammer)} (${$(cost)} with premium).`, amount: -cost });
+  } else if (lot.roomMax >= lot.reserve) {
+    lot.state = 'lost';
+    lot.hammer = mine ? Math.min(lot.roomMax, Math.max(lot.reserve, mine + bidIncrement(mine))) : Math.max(lot.reserve, round50(lot.roomMax * 0.92));
+    lot.call += `Sold to ${rival.name} for ${$(lot.hammer)}.${mine ? ` They’d have gone to ${$(lot.roomMax)}.` : ''}`;
+  } else {
+    lot.state = 'passed';
+    lot.call += 'No sale: nothing met the reserve.';
+  }
+}
+
+/** The sale itself: every sealed bid is opened at once. */
+export function runSale(state: GameState): void {
+  const sale = state.auction;
+  if (!sale || sale.day !== state.day) return;
+  const open = sale.lots.filter((l) => l.state === 'open');
+  if (!open.length) return;
+  for (const lot of open) settleLot(state, sale, lot);
+  const won = sale.lots.filter((l) => l.state === 'won').length;
+  const bid = open.filter((l) => l.myBid).length;
+  notify(state, {
+    kind: 'market',
+    text: `${sale.house}’s sale is done. ${won ? `You won ${won} of ${bid} lot${bid > 1 ? 's' : ''} you bid on.` : bid ? 'You were outbid on everything.' : 'You didn’t bid this time.'}`,
+  });
+}
+
+/** Each hour: the sale runs at its hour on sale day. */
+export function auctionHour(state: GameState): void {
+  if (state.auction?.day === state.day && state.tick === AUCTION.saleTick) runSale(state);
+}
+
+/**
+ * At midnight. The evening before a sale, says so; when a sale day ends,
+ * clears it away and catalogues next week's sale.
  */
 export function auctionEndOfDay(state: GameState): void {
   const sale = state.auction;
   if (!sale) return;
   if (sale.day === state.day) {
-    for (const lot of sale.lots) if (lot.state === 'open') settleWithoutYou(lot);
+    runSale(state); // in case the sale hour was skipped (old saves)
     // Lots that left with someone else go back into the world; they may turn up again.
     for (const lot of sale.lots) if (lot.state !== 'won') delete state.artworks[lot.artworkId];
-    const won = sale.lots.filter((l) => l.state === 'won').length;
-    notify(state, {
-      kind: 'market',
-      text: `${sale.house}’s sale closed. ${won ? `You won ${won} lot${won > 1 ? 's' : ''}.` : 'You didn’t win anything this time.'}`,
-    });
     state.auction = createSale(state, nextSaleDay(sale.day + 1));
   } else if (sale.day === state.day + 1) {
-    notify(state, { kind: 'market', text: `${sale.house} sells ${sale.lots.length} lots tomorrow. Bidding runs all day.` });
+    const bids = sale.lots.filter((l) => l.myBid).length;
+    notify(state, {
+      kind: 'market',
+      text: `${sale.house} sells ${sale.lots.length} lots tomorrow at ${saleTimeLabel}. ${bids ? `You have ${bids} sealed bid${bids > 1 ? 's' : ''} in.` : 'Leave a sealed bid before then.'}`,
+    });
   }
 }
+
+const h = AUCTION.saleTick % 12 || 12;
+export const saleTimeLabel = `${h} ${AUCTION.saleTick >= 12 ? 'PM' : 'AM'}`;
 
 // ---- Hosting -----------------------------------------------------------------
 
