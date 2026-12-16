@@ -118,6 +118,17 @@ FRAMES = {
         'notes': [(583, 1017), (739, 1016), (893, 1018), (1055, 1016)],  # clipboard
         'chat': [(586, 1172), (751, 1172), (905, 1171), (1062, 1172)],
     },
+    'cornelia': {  # Cornelia Vell, The Vell River School's visitor (transparent sheet, see ALPHA)
+        'idle': [(112, 125), (309, 125), (506, 123), (700, 125)],
+        'walk': [(54, 340), (151, 339), (252, 340), (354, 341), (455, 341), (556, 340), (654, 340), (749, 341)],
+        'look': [(75, 547), (202, 546), (336, 547), (468, 545), (598, 546), (730, 547)],
+        'think': [(112, 759), (310, 759), (504, 759), (703, 760)],
+        'impressed': [(109, 981), (304, 979), (491, 979), (694, 979)],  # hands clasped
+        'disapprove': [(108, 1201), (301, 1201), (498, 1201), (698, 1199)],  # taps the umbrella
+        'photo': [(109, 1417), (308, 1420), (505, 1420), (703, 1420)],  # frames the view with her fingers
+        'notes': [(109, 1639), (305, 1640), (504, 1640), (695, 1638)],  # checks her pocket watch
+        'chat': [(107, 1871), (312, 1871), (509, 1871), (703, 1871)],
+    },
 }
 # Poses the sheets draw from the waist up. They get legs from the standing frame.
 WAIST_UP = {
@@ -136,7 +147,8 @@ WAIST_TRIM = {'castellani': 6}
 # is the size it is when standing. Animation -> scale, or a frame point -> scale
 # for one frame. Measured by eye against the first idle frame.
 POSE_SCALE = {
-    'castellani': {'walk': 1.17, (891, 875): 0.84},  # walk is drawn smaller than idle; opera glasses hide the face
+    'castellani': {'walk': 1.17, (891, 875): 0.84},
+    'cornelia': {'walk': 1.2, 'look': 1.15},  # those rows are drawn in narrower cells  # walk is drawn smaller than idle; opera glasses hide the face
     'sunny': {'look': 0.88, 'think': 0.95, 'impressed': 0.77, 'disapprove': 0.78, 'photo': 0.81, 'notes': 0.82},
     'hana': {'look': 0.75, 'think': 0.75, 'photo': 0.75, 'notes': 0.78},
     'kofi': {'impressed': 0.8, 'photo': 0.8, 'notes': 0.8},
@@ -145,10 +157,10 @@ POSE_SCALE = {
 }
 # Standing height relative to an average adult, from the sheets (Sunny is a
 # short fellow, Kofi tall).
-HEIGHT = {'ruben': 1.05, 'della': 0.92, 'castellani': 1.0, 'sunny': 0.9, 'hana': 0.97, 'kofi': 1.05, 'beatrix': 1.0, 'assistant': 0.92}
+HEIGHT = {'cornelia': 0.95, 'ruben': 1.05, 'della': 0.92, 'castellani': 1.0, 'sunny': 0.9, 'hana': 0.97, 'kofi': 1.05, 'beatrix': 1.0, 'assistant': 0.92}
 
 # (left, top, side) of the square portrait crop.
-PORTRAIT = {'ruben': (70, 1720, 250), 'della': (34, 36, 284), 'castellani': (18, 6, 340), 'sunny': (12, 10, 300), 'beatrix': (12, 24, 300), 'kofi': (8, 10, 296), 'hana': (14, 14, 268), 'assistant': (10, 6, 300)}
+PORTRAIT = {'cornelia': (52, 6, 108), 'ruben': (70, 1720, 250), 'della': (34, 36, 284), 'castellani': (18, 6, 340), 'sunny': (12, 10, 300), 'beatrix': (12, 24, 300), 'kofi': (8, 10, 296), 'hana': (14, 14, 268), 'assistant': (10, 6, 300)}
 
 
 # Animations that come from a sheet of their own: animation -> loader returning
@@ -188,7 +200,13 @@ def ref_height(stand, height):
 CLEAN = {'ruben': (0, 40), 'della': (462, 40), 'castellani': (506, 40)}
 # Sparks and swipes drawn a little to the side of the figure, within this many
 # pixels, come with it (only sideways: above and below are the next rows).
-NEAR = {'ruben': 40, 'della': 30, 'castellani': 30}
+NEAR = {'ruben': 40, 'della': 30, 'castellani': 30, 'cornelia': 30}
+# Sheets that come with real transparency (no background to flood): name ->
+# alpha that joins a figure's pieces (an umbrella drawn just apart from her
+# hand), and alpha that counts as drawn. The faint haze and ruled lines are
+# below both. Colours are composited onto the portraits' cream.
+ALPHA = {'cornelia': (32, 128)}
+PAPER = (253, 242, 223)
 
 
 def clean(rgb, x0, tol):
@@ -212,10 +230,22 @@ def clean(rgb, x0, tol):
 
 
 def figures(name):
-    img = Image.open(os.path.join(SRC, f'{name}.png')).convert('RGB')
-    rgb = np.asarray(img)
-    fg = ~flood_background(clean(rgb, *CLEAN[name]) if name in CLEAN else rgb.astype(np.int16))
-    lab, sizes = label(fg)
+    img = Image.open(os.path.join(SRC, f'{name}.png'))
+    if name in ALPHA:
+        join, drawn = ALPHA[name]
+        a = np.asarray(img.convert('RGBA'))
+        lab, sizes = label(a[:, :, 3] >= join)
+        lab[a[:, :, 3] < drawn] = 0  # keep the pieces joined, but only the solid pixels
+        sizes = np.bincount(lab.ravel(), minlength=len(sizes))
+        sizes[0] = 0
+        paper = Image.new('RGBA', img.size, PAPER + (255,))
+        paper.alpha_composite(img.convert('RGBA'))
+        # solid pixels keep their own colour; the rest (only seen in the portrait) sit on paper
+        rgb = np.where((a[:, :, 3] >= drawn)[:, :, None], a[:, :, :3], np.asarray(paper)[:, :, :3])
+    else:
+        rgb = np.asarray(img.convert('RGB'))
+        fg = ~flood_background(clean(rgb, *CLEAN[name]) if name in CLEAN else rgb.astype(np.int16))
+        lab, sizes = label(fg)
     boxes = {}
     ys, xs = np.nonzero(lab)
     ids = lab[ys, xs]
