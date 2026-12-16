@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AUCTION, COLLECTION, createNewGame, DIFFICULTY, dispatch, EVENT_KIND, TIME, type Action, type GameState } from '../src/game';
 import { migrate } from '../src/game/save';
-import { askingBid, withPremium } from '../src/game/systems/auctions';
+import { minimumBid, withPremium } from '../src/game/systems/auctions';
 
 const run = (s: GameState, a: Action) => {
   const r = dispatch(s, a);
@@ -65,8 +65,15 @@ describe('dealers', () => {
   });
 });
 
-describe('auction house', () => {
-  it('catalogues a weekly sale of lots on view before sale day', () => {
+describe('auction house (sealed bids)', () => {
+  /** Run the clock through the sale hour on sale day. */
+  const throughSale = (s: GameState) => {
+    s = toSaleDay(s);
+    while (s.tick <= AUCTION.saleTick) s = hours(s, 1);
+    return s;
+  };
+
+  it('catalogues a weekly sale, each lot with a named rival', () => {
     const s = game();
     const sale = s.auction!;
     expect((sale.day - 1) % 7).toBe(AUCTION.weekday);
@@ -75,62 +82,90 @@ describe('auction house', () => {
     for (const lot of sale.lots) {
       expect(s.artworks[lot.artworkId].status).toBe('lot');
       expect(lot.low).toBeLessThan(lot.high);
+      expect(AUCTION.rivals[lot.rival]).toBeDefined();
     }
-    // Not before sale day.
-    expect(dispatch(s, { type: 'auctionBid', lot: 0 }).ok).toBe(false);
   });
 
-  it('bidding: the room answers until its ceiling, then the lot is yours with premium', () => {
-    let s = toSaleDay(game());
-    const i = 0;
-    let rounds = 0;
-    while (s.auction!.lots[i].state === 'open' && rounds++ < 200) {
-      const lot = s.auction!.lots[i];
-      const cash = s.cash;
-      const ask = askingBid(lot);
-      s = run(s, { type: 'auctionBid', lot: i });
-      const after = s.auction!.lots[i];
-      if (after.state === 'won') {
-        expect(after.hammer).toBe(ask);
-        expect(after.hammer).toBeGreaterThanOrEqual(after.reserve);
-        expect(cash - s.cash).toBe(withPremium(ask));
-        const w = s.artworks[after.artworkId];
+  it('takes one sealed bid per lot while on view, which can be changed or withdrawn, and reveals nothing', () => {
+    let s = game();
+    const lot = s.auction!.lots[0];
+    expect(dispatch(s, { type: 'auctionBid', lot: 0, amount: minimumBid(lot) - 50 }).ok).toBe(false);
+    s = run(s, { type: 'auctionBid', lot: 0, amount: lot.low });
+    expect(s.auction!.lots[0].myBid).toBe(lot.low);
+    s = run(s, { type: 'auctionBid', lot: 0, amount: lot.high });
+    expect(s.auction!.lots[0].myBid).toBe(lot.high);
+    expect(s.auction!.lots[0].state).toBe('open');
+    expect(s.auction!.lots[0].call).toBeUndefined();
+    s = run(s, { type: 'auctionWithdraw', lot: 0 });
+    expect(s.auction!.lots[0].myBid).toBeUndefined();
+    // Can't bid more than you could cover.
+    expect(dispatch(s, { type: 'auctionBid', lot: 0, amount: s.cash * 10 }).ok).toBe(false);
+  });
+
+  it('opens every bid at the sale hour: second price, at least the reserve, plus premium', () => {
+    let s = game({ difficulty: 'easy' });
+    const before = s.auction!;
+    for (let i = 0; i < before.lots.length; i++) s = run(s, { type: 'auctionBid', lot: i, amount: before.lots[i].high });
+    s = toSaleDay(s);
+    expect(s.auction!.lots.every((l) => l.state === 'open')).toBe(true);
+    while (s.tick <= AUCTION.saleTick) s = hours(s, 1);
+    const lots = s.auction!.lots;
+    expect(lots.every((l) => l.state !== 'open')).toBe(true);
+    // Bids closed after the sale.
+    expect(dispatch(s, { type: 'auctionBid', lot: 0, amount: lots[0].high }).ok).toBe(false);
+    let spent = 0;
+    for (const lot of lots) {
+      if (lot.state === 'won') {
+        expect(lot.myBid).toBeGreaterThan(lot.roomMax);
+        expect(lot.hammer).toBeLessThanOrEqual(lot.myBid!);
+        expect(lot.hammer).toBeGreaterThanOrEqual(lot.reserve);
+        if (lot.roomMax >= lot.reserve) expect(lot.hammer).toBeGreaterThan(lot.roomMax);
+        spent += withPremium(lot.hammer!);
+        const w = s.artworks[lot.artworkId];
         expect(['storage', 'display']).toContain(w.status);
         expect(w.source).toBe('auction');
-      } else {
-        expect(after.leader).toBe('room');
-        expect(after.bid).toBeGreaterThan(ask);
+      } else if (lot.state === 'lost') {
+        expect(lot.roomMax).toBeGreaterThanOrEqual(lot.myBid!);
+        expect(lot.hammer).toBeLessThanOrEqual(lot.roomMax);
       }
     }
-    expect(s.auction!.lots[i].state).toBe('won');
+    expect(lots.some((l) => l.state === 'won')).toBe(true);
+    // The winning lots were paid for, premium included.
+    expect(s.ledger.filter((e) => e.category === 'art' && e.amount < 0 && e.day === s.day).reduce((t, e) => t - e.amount, 0)).toBe(spent);
   });
 
-  it('letting a lot go, and closing the sale at midnight, settles everything and catalogues next week', () => {
-    let s = toSaleDay(game());
+  it('a bigger bid never pays more when the rival stays the same (no reason to shade or fiddle)', () => {
+    const outcome = (mult: number) => {
+      let s = game({ difficulty: 'easy' });
+      const lot = s.auction!.lots[0];
+      s = run(s, { type: 'auctionBid', lot: 0, amount: Math.round((lot.high * mult) / 50) * 50 });
+      return throughSale(s).auction!.lots[0];
+    };
+    const a = outcome(1.5);
+    const b = outcome(3);
+    if (a.state === 'won') expect(b.hammer).toBe(a.hammer);
+  });
+
+  it('closing the sale day clears the lots and catalogues next week', () => {
+    let s = throughSale(game());
     const sale = s.auction!;
-    s = run(s, { type: 'auctionBid', lot: 1 });
-    if (s.auction!.lots[1].state === 'open') {
-      s = run(s, { type: 'auctionPass', lot: 1 });
-      expect(['lost', 'passed']).toContain(s.auction!.lots[1].state);
-    }
     s = hours(s, TIME.ticksPerDay - s.tick);
     expect(s.auction!.day).toBe(sale.day + 7);
     for (const lot of sale.lots) expect(s.artworks[lot.artworkId]?.status).not.toBe('lot');
     expect(Object.values(s.artworks).filter((w) => w.status === 'lot')).toHaveLength(s.auction!.lots.length);
   });
 
-  it('is cheaper than a dealer on average', () => {
+  it('is cheaper than a dealer on average for a sensible bidder', () => {
     let paid = 0;
     let worth = 0;
     for (let seed = 1; seed <= 12; seed++) {
-      let s = toSaleDay(createNewGame({ name: 'x', difficulty: 'easy', venue: 'gallery', seed }));
-      for (let i = 0; i < s.auction!.lots.length; i++) {
-        for (let n = 0; n < 300 && s.auction!.lots[i].state === 'open'; n++) {
-          const r = dispatch(s, { type: 'auctionBid', lot: i });
-          if (!r.ok) break;
-          s = r.state;
-        }
-        const lot = s.auction!.lots[i];
+      let s = createNewGame({ name: 'x', difficulty: 'easy', venue: 'gallery', seed });
+      s.auction!.lots.forEach((lot, i) => {
+        const r = dispatch(s, { type: 'auctionBid', lot: i, amount: lot.high });
+        if (r.ok) s = r.state;
+      });
+      s = throughSale(s);
+      for (const lot of s.auction!.lots) {
         if (lot.state === 'won') {
           paid += withPremium(lot.hammer!);
           worth += s.artworks[lot.artworkId].value;
@@ -141,11 +176,19 @@ describe('auction house', () => {
     expect(paid / worth).toBeLessThan(1.25);
   });
 
-  it('older saves get a sale catalogued', () => {
+  it('older saves get a sale catalogued, and paddle-era lots are converted', () => {
     const s = game() as any;
     delete s.auction;
     const m = migrate(JSON.parse(JSON.stringify(s)))!;
     expect(m.auction!.lots.length).toBeGreaterThan(0);
+    const old = game() as any;
+    for (const lot of old.auction.lots) {
+      delete lot.rival;
+      lot.bid = 500;
+      lot.leader = 'room';
+    }
+    const m2 = migrate(JSON.parse(JSON.stringify(old)))! as any;
+    expect(m2.auction.lots.every((l: any) => l.rival === 0 && l.bid === undefined && l.leader === undefined)).toBe(true);
   });
 });
 

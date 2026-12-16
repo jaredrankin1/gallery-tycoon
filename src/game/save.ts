@@ -64,6 +64,12 @@ export function migrate(s: any): GameState | null {
   s.shop ??= createShop();
   // Saves from before auctions: catalogue the next sale.
   s.auction ??= createSale(s as GameState, nextSaleDay(s.day + 1));
+  // Saves from before sealed bids: old paddle bids are dropped, each lot gets a rival.
+  for (const lot of s.auction.lots) {
+    lot.rival ??= 0;
+    delete lot.bid;
+    delete lot.leader;
+  }
   return s as GameState;
 }
 

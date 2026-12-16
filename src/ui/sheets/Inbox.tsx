@@ -1,4 +1,4 @@
-import { ASSISTANT, EVENT_KIND, weekday, type FeedItem } from '../../game';
+import { ASSISTANT, EVENT_KIND, biddingOpen, saleTimeLabel, weekday, type FeedItem } from '../../game';
 import { portraitUrl } from '../../render/sprites';
 import { callerName } from '../../data/artistTalk';
 import { Sheet } from '../bits';
@@ -44,10 +44,10 @@ export function InboxSheet({ onTalk }: { onTalk: () => void }) {
   }
   const tonight = state.events.find((e) => e.day === state.day);
   if (tonight) todos.push({ key: 'tonight', icon: 'events', tone: 'red', title: `${EVENT_KIND[tonight.kind].label} tonight`, note: `${tonight.hospitality.guests} guests invited`, cta: 'See', go: () => open({ sheet: 'calendar' }) });
-  const sale = state.auction && state.auction.day >= state.day ? state.auction : null;
+  const sale = state.auction && biddingOpen(state) ? state.auction : null;
   if (sale) {
     const live = sale.day === state.day;
-    todos.push({ key: 'auction', icon: 'art', tone: 'yellow', title: live ? `Auction today · ${sale.lots.length} lots` : `Auction ${weekday(sale.day)} · ${sale.lots.length} lots`, note: live ? 'Bidding closes at midnight' : sale.house, cta: live ? 'Bid' : 'Preview', go: () => open({ sheet: 'collection', artTab: 'auction' }), primary: live });
+    todos.push({ key: 'auction', icon: 'art', tone: 'yellow', title: live ? `Auction today · ${sale.lots.length} lots` : `Auction ${weekday(sale.day)} · ${sale.lots.length} lots`, note: live ? `Sealed bids close at ${saleTimeLabel}` : sale.house, cta: live ? 'Bid' : 'Preview', go: () => open({ sheet: 'collection', artTab: 'auction' }), primary: live });
   }
   const stored = Object.values(state.artworks).filter((w) => w.status === 'storage').length;
   if (stored && !state.staff?.autoHang) todos.push({ key: 'storage', icon: 'art', tone: 'yellow', title: `${stored} work${stored === 1 ? '' : 's'} in storage`, note: 'Art sells from the walls, not the back room', cta: 'Hang', go: () => open({ sheet: 'collection', artTab: 'owned' }) });

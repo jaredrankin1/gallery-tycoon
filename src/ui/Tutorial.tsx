@@ -113,7 +113,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     task: 'Check the auction',
     say: (v) =>
       v.ui.sheet === 'collection' ? (
-        <>The <b>Auction</b> tab shows this week’s lots. Bids go up live on sale day, and you can find real bargains. Or host an auction night yourself, from the Calendar.</>
+        <>The <b>Auction</b> tab shows this week’s lots. Leave one sealed bid per lot before the sale. Win, and you pay just over the next-best bid, so real bargains turn up. Or host an auction night yourself, from the Calendar.</>
       ) : (
         <>Cheaper art turns up at auction once a week. Tap <b>Art</b>, then the <b>Auction</b> tab, to see what’s coming.</>
       ),
